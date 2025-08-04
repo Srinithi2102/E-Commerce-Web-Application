@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FastCart E-Commerce</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+    header { background: #111; color: white; padding: 1rem; text-align: center; }
+    header a, nav a { color: white; text-decoration: none; margin: 0 1rem; }
+    nav { margin-top: 0.5rem; }
+    main { padding: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .card { background: white; padding: 1rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 5px; }
+    button { background: #ff5252; color: white; padding: 0.5rem 1rem; border: none; border-radius: 5px; cursor: pointer; margin-top: 0.5rem; }
+    form label { display: block; margin: 1rem 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><a href="#" onclick="navigate('home')">🛒 FastCart</a></h1>
+    <nav>
+      <a href="#" onclick="navigate('home')">Home</a>
+      <a href="#" onclick="navigate('cart')">Cart (<span id="cartCount">0</span>)</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Home Page -->
+    <section id="homePage">
+      <h2>Latest Products</h2>
+      <div id="products" class="grid"></div>
+    </section>
+
+    <!-- Product Details Page -->
+    <section id="productPage" class="hidden">
+      <div id="productDetails"></div>
+      <button onclick="navigate('home')">← Back to Products</button>
+    </section>
+
+    <!-- Cart Page -->
+    <section id="cartPage" class="hidden">
+      <h2>Your Cart</h2>
+      <div id="cartItems"></div>
+    </section>
+
+    <!-- Checkout Page -->
+    <section id="checkoutPage" class="hidden">
+      <h2>Checkout</h2>
+      <form id="checkoutForm">
+        <label>Name:<input type="text" required></label>
+        <label>Email:<input type="email" required></label>
+        <label>Address:<textarea required></textarea></label>
+        <button type="submit">Place Order</button>
+      </form>
+      <div id="confirmation"></div>
+    </section>
+  </main>
+
+  <script>
+    const products = [
+      { id:1, name:"Wireless Headphones", price:1999, img:"https://via.placeholder.com/300?text=Headphones", desc:"Great sound quality." },
+      { id:2, name:"Smartwatch", price:2999, img:"https://via.placeholder.com/300?text=Smartwatch", desc:"Track fitness & notifications." },
+      { id:3, name:"Bluetooth Speaker", price:1499, img:"https://via.placeholder.com/300?text=Speaker", desc:"Loud and portable." },
+      { id:4, name:"Phone Stand", price:299, img:"https://via.placeholder.com/300?text=Stand", desc:"Adjustable and sturdy." },
+      { id:5, name:"Laptop Sleeve", price:799, img:"https://via.placeholder.com/300?text=Sleeve", desc:"Soft and secure." },
+      { id:6, name:"USB-C Hub", price:1299, img:"https://via.placeholder.com/300?text=USB-C+Hub", desc:"Expand your device ports." }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem("fastcart-items")) || [];
+
+    function updateCartCount() {
+      document.getElementById("cartCount").textContent = cart.length;
+    }
+
+    function navigate(page) {
+      document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(page + "Page").classList.remove("hidden");
+
+      if (page === "home") renderProducts();
+      else if (page === "cart") renderCart();
+    }
+
+    function renderProducts() {
+      const container = document.getElementById("products");
+      container.innerHTML = "";
+      products.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}" loading="lazy">
+          <h2>${p.name}</h2>
+          <p>₹${p.price}</p>
+          <button onclick="showProduct(${p.id})">View</button>
+          <button onclick="addToCart(${p.id})">Add to Cart</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function showProduct(id) {
+      const product = products.find(p => p.id === id);
+      const container = document.getElementById("productDetails");
+      container.innerHTML = `
+        <div class="card">
+          <img src="${product.img}" alt="${product.name}">
+          <h2>${product.name}</h2>
+          <p>${product.desc}</p>
+          <p><strong>₹${product.price}</strong></p>
+          <button onclick="addToCart(${product.id})">Add to Cart</button>
+        </div>
+      `;
+      navigate("product");
+    }
+
+    function addToCart(id) {
+      cart.push(id);
+      localStorage.setItem("fastcart-items", JSON.stringify(cart));
+      updateCartCount();
+      alert("Added to cart!");
+    }
+
+    function renderCart() {
+      const cartItems = document.getElementById("cartItems");
+      cartItems.innerHTML = "";
+      if (cart.length === 0) {
+        cartItems.innerHTML = "<p>Your cart is empty.</p>";
+        return;
+      }
+      let total = 0;
+      cart.forEach((id, index) => {
+        const item = products.find(p => p.id === id);
+        total += item.price;
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <h3>${item.name}</h3>
+          <p>₹${item.price}</p>
+          <button onclick="removeItem(${index})">Remove</button>
+        `;
+        cartItems.appendChild(div);
+      });
+      const checkoutBtn = document.createElement("div");
+      checkoutBtn.innerHTML = `<h3>Total: ₹${total}</h3><button onclick="navigate('checkout')">Proceed to Checkout</button>`;
+      cartItems.appendChild(checkoutBtn);
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      localStorage.setItem("fastcart-items", JSON.stringify(cart));
+      updateCartCount();
+      renderCart();
+    }
+
+    document.getElementById("checkoutForm").onsubmit = function(e) {
+      e.preventDefault();
+      document.getElementById("confirmation").innerText = "✅ Order placed successfully!";
+      cart = [];
+      localStorage.removeItem("fastcart-items");
+      updateCartCount();
+    };
+
+    // Init
+    renderProducts();
+    updateCartCount();
+  </script>
+</body>
+</html>
